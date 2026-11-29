@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Fake Lag FF</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            overflow: hidden; /* Evita scroll */
+            touch-action: none; /* Importante para juegos */
+        }
+        #ui-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 9999;
+            pointer-events: none; /* Deja pasar los toques al juego si la app está OFF */
+        }
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 10000;
+            pointer-events: auto;
+        }
+        button {
+            padding: 15px 30px;
+            font-size: 18px;
+            background-color: #ff4444;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.5);
+            cursor: pointer;
+        }
+        button.active {
+            background-color: #44ff44;
+        }
+        #status {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Capa de controles -->
+    <div id="ui-layer">
+        <div id="status">Estado: FAKE LAG OFF</div>
+        <div id="controls">
+            <button id="toggleBtn" onclick="toggleLag()">ACTIVAR</button>
+        </div>
+    </div>
+
+    <script>
+        let isLagOn = false;
+        const btn = document.getElementById('toggleBtn');
+        const status = document.getElementById('status');
+        
+        // Cola de eventos pendientes
+        let eventQueue = [];
+        let processingQueue = false;
+
+        function toggleLag() {
+            isLagOn = !isLagOn;
+            if (isLagOn) {
+                btn.classList.add('active');
+                btn.innerText = "DESACTIVAR";
+                status.innerText = "Estado: FAKE LAG ON (Retraso: 500ms)";
+                startListening();
+            } else {
+                btn.classList.remove('active');
+                btn.innerText = "ACTIVAR";
+                status.innerText = "Estado: FAKE LAG OFF";
+                stopListening();
+                clearQueue();
+            }
+        }
+
+        function startListening() {
+            // Escuchar toques en toda la pantalla
+            document.addEventListener('touchstart', handleTouchStart, {passive: false});
+            document.addEventListener('touchmove', handleTouchMove, {passive: false});
+        }
+
+        function stopListening() {
+            document.removeEventListener('touchstart', handleTouchStart);
+            document.removeEventListener('touchmove', handleTouchMove);
+        }
+
+        function clearQueue() {
+            eventQueue = [];
+            processingQueue = false;
+        }
+
+        function handleTouchStart(e) {
+            if (!isLagOn) return;
+            e.preventDefault(); // Evitar comportamiento por defecto
+            
+            // Guardar el evento en la cola
+            for (let i = 0; i < e.touches.length; i++) {
+                eventQueue.push({
+                    type: 'start',
+                    x: e.touches[i].clientX,
+                    y: e.touches[i].clientY,
+                    time: Date.now()
+                });
+            }
+        }
+
+        function handleTouchMove(e) {
+            if (!isLagOn) return;
+            e.preventDefault();
+            
+            // Guardar movimiento
+            for (let i = 0; i < e.touches.length; i++) {
+                eventQueue.push({
+                    type: 'move',
+                    x: e.touches[i].clientX,
+                    y: e.touches[i].clientY,
+                    time: Date.now()
+                });
+            }
+        }
+
+        // Procesar la cola con retraso
+        setInterval(() => {
+            if (eventQueue.length > 0 && isLagOn) {
+                const event = eventQueue.shift();
+                simulateTouch(event.x, event.y, event.type);
+            }
+        }, 500); // 500ms de retraso (Fake Lag)
+
+        function simulateTouch(x, y, type) {
+            // Crear un evento táctil falso y dispararlo en la misma posición
+            const touch = new Touch({
+                identifier: Math.random(),
+                target: document.body,
+                clientX: x,
+                clientY: y,
+                pageX: x,
+                pageY: y,
+                radiusX: 5,
+                radiusY: 5,
+                rotationAngle: 0,
+                force: 1
+            });
+
+            const touchEvent = new TouchEvent(type === 'start' ? 'touchstart' : 'touchmove', {
+                touches: [touch],
+                changedTouches: [touch],
+                bubbles: true,
+                cancelable: true
+            });
+
+            document.body.dispatchEvent(touchEvent);
+        }
+    </script>
+</body>
+</html>
